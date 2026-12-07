@@ -5,7 +5,7 @@
       "source": "frostney/known-good-route",
       "sourceType": "github",
       "skillPath": "address-feedback/SKILL.md",
-      "computedHash": "e16a073df4a6f621198014a2d861dceba054cb24b5c8b28055cb98259671d820"
+      "computedHash": "69ddf07b848aae7330c5ad37fba866ed00bd2792995300b5975d75aac3fa04d5"
     },
     "create-issue": {
       "source": "frostney/known-good-route",
@@ -17,19 +17,19 @@
       "source": "frostney/known-good-route",
       "sourceType": "github",
       "skillPath": "create-pr/SKILL.md",
-      "computedHash": "2ed008092f4631ea5451d17aa4ebb0f93219aa4fe039b536d1d97ead4f3bbf79"
+      "computedHash": "f644ef8269733f841e35a657515eecadf2b83e737c3d080e422d1feb2e89b2c4"
     },
     "delivery-wait": {
       "source": "frostney/known-good-route",
       "sourceType": "github",
       "skillPath": "delivery-wait/SKILL.md",
-      "computedHash": "4a4ad9648d455384b5d026d2b9c1f477928e5d875e7b87ed1d343e6fb0949196"
+      "computedHash": "68fdbf0585c25dcd1e7b1a01db5ad9e40b391c8ba75a3db69de49b196c2ac193"
     },
     "git-workflow": {
       "source": "frostney/known-good-route",
       "sourceType": "github",
       "skillPath": "git-workflow/SKILL.md",
-      "computedHash": "5e6052ea4759dd4ac847deb055fe4da22852a4927aa8f8b7cdd898cad97ac84e"
+      "computedHash": "bf6a9a083b8223b033c536b9965829bc383fc89c4b346b3e42f81b779561df83"
     },
     "grill-with-docs": {
       "source": "mattpocock/skills",
@@ -41,7 +41,7 @@
       "source": "mattpocock/skills",
       "sourceType": "github",
       "skillPath": "skills/productivity/grilling/SKILL.md",
-      "computedHash": "e40cc1d348f6d935e28f1e24474302d7368f0a400429271a43b35fe154891dc5"
+      "computedHash": "d6b584d4998a7590aca198ba97076fc2a196743625c522c67b5155fff64e4173"
     },
     "implement": {
       "source": "frostney/known-good-route",
