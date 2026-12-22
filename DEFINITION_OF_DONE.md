@@ -19,7 +19,17 @@ Use this gate before handoff, review, or PR creation. A change is not done until
   - `bunx tsc --noEmit`
   - `bun test`
   - `bun run quality`
-- Focused tests and CLI smoke checks (`bun run herakles -- <command>`) are useful during development, but they do not replace the local gate bundle before handoff.
+- Focused tests and CLI smoke checks (`bun run herakles -- <command>`) are useful during development, but they do not replace the local gate bundle or the [live verifier](#live-verifier) before handoff.
+
+## Live Verifier
+
+Herakles's user runs the CLI against their real workspace: `herakles up --root <workspace>` on every machine's setup, and the other commands by hand. The live verifier does the same with the change, on the real workspace's configuration, inside a scratch root so nothing in the real workspace is touched.
+
+- **Scope:** every change to what the CLI does (`src/`, `bin/`, `scripts/build.ts`, `package.json`). A change that touches none of them (documentation, skills, workflows, tests alone) is out of scope: confirm its text on `main` instead.
+- **Setup:** make a scratch root with `mktemp -d`, run `bun run herakles -- init --root <scratch>`, and copy the real workspace's `_herakles/herakles.toml` into `<scratch>/_herakles/`. Never pass the real workspace as `--root`, and never edit its files.
+- **Run:** the changed command from the checkout against that root, with `bun run herakles -- <command> --root <scratch>`: `up --dry-run` (its plan covers every tracked project), then a real `up` or `add --source github --repo <owner/name>` on a configuration narrowed to one or two real repositories when the change touches cloning, fetching or worktrees; `status`, `validate`, `doctor`, `projects`, `config` or `plugins` as the change touches them. Then `bun run build` and the same command from `./dist/herakles`, the form a release ships.
+- **Record:** the pull request gives each command and the lines of its output the change affects; it passes when they show the changed behaviour and nothing outside the scratch root changed.
+- **When:** before handoff on the final head, and, for a `merged` delivery, again on a checkout of the merge commit. A merge deploys nothing (releases are tag-driven, [Deployment](docs/deployment.md#release-status)), so the merged revision is the delivered result. The fleet gets a change only through a release and the dotfiles pin that installs it; running the released CLI on a machine after that pin bump is the release's check, not `merged`'s.
 
 ## Documentation and Decisions
 
