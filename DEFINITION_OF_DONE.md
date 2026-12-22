@@ -23,19 +23,21 @@ Use this gate before handoff, review, or PR creation. A change is not done until
 
 ## Live Verifier
 
-Herakles's user runs the CLI against their real workspace: `herakles up --root <workspace>` on every machine's setup, and the other commands by hand. The live verifier does the same with the change, on the real workspace's configuration, inside a scratch root so nothing in the real workspace is touched.
+Herakles's user runs the CLI against their real workspace: `herakles up --root <workspace>` on every machine's setup, and the other commands by hand. The live verifier runs the changed command on the real workspace's configuration, inside a scratch root, so nothing in the real workspace is touched.
 
-- **Scope:** a change is in scope when it changes any path under `src/`, `bin/`, `scripts/build.ts` or `package.json`. Any other change (documentation, skills, workflows, tests alone) has no live verifier. After its merge, `git fetch` and check that the merge commit carries the pull request's own change: piped through `git patch-id --stable`, `git diff <merge-sha>^ <merge-sha>` and `git diff <base-sha>...<head-sha>` give the same id, and their `--name-status` lists match.
-- **Setup, one script per verification** (separate shell calls do not share the scratch path): `s=$(mktemp -d); trap 'rm -rf "$s"' EXIT`, then `bun run herakles -- init --root "$s"` and `cp <workspace>/_herakles/herakles.toml "$s/_herakles/"`. Never pass the real workspace as `--root`, and never edit its files.
-- **Run:** the changed command from the checkout, as `bun run herakles -- <command> --root "$s"`:
-  - `up --dry-run`, whose plan covers every tracked project;
-  - when the change touches cloning, fetching or worktrees, a real `up` (or `add --source github --repo <owner/name>`) on a copy of the configuration narrowed to one or two real repositories;
-  - `status`, `validate`, `doctor`, `projects list|show|refresh|set-state`, `config` or `plugins list` as the change touches them;
-  - the commands that change hosted repositories only in their planning form: `projects archive --dry-run`, and `projects promote` or `projects rename` without `--apply`. Applying them changes GitHub and is the person's decision, not the verifier's.
+- **Scope:** a change is in scope when it changes any path under `src/`, `bin/` or `scripts/`, or `package.json`, `bun.lock` or `tsconfig.json`: what the shipped binary is built from. Any other change (documentation, skills, workflows, tests alone) has no live verifier.
+- **Where:** a machine with the real workspace and a signed-in `gh`. Without one (CI, a cloud agent), the verifier cannot run: the pull request or delivery report says so, and the delivery is blocked on it.
+- **Setup, one script per verification** (separate shell calls do not share the scratch path): `s=$(mktemp -d); trap 'rm -rf "$s"' EXIT; touch "$s/.start"`, then `bun run herakles -- init --root "$s"` and `cp <workspace>/_herakles/herakles.toml "$s/_herakles/"`. Never pass the real workspace as `--root`, and never edit its files.
+- **Run** the changed command from the checkout, as `bun run herakles -- <command> --root "$s"`:
+  - `up --dry-run`, whose plan covers every tracked project.
+  - Behaviour that needs checkouts (cloning, fetching, worktrees, `status`, `validate` or `doctor` results for cloned projects, external plugins): first narrow `$s/_herakles/herakles.toml` to one or two `[project.<id>]` tables of real repositories (and the plugin project a plugin change needs), run a real `up` to clone them, and a second `up` for a change to fetching.
+  - `add`, `remove`, `status`, `validate`, `doctor`, `projects list|show|import|refresh|set-state|archive`, `config show|apply` or `plugins list` as the change touches them. A bundled plugin's command needs a `[plugins.<name>]` table in the scratch configuration, and runs in its dry-run or listing form where it has one.
+  - `projects promote` and `projects rename`, which change hosted repositories when applied, only without `--apply`: applying them is the person's decision, not the verifier's.
 
   Then `bun run build` and the same command from `./dist/herakles`, the form a release ships.
-- **Pass:** each command exits 0, the lines of its output the change affects show the changed behaviour, and nothing in the real workspace changed: after `touch "$s/.start"` at the start, `find <workspace>/_herakles -newer "$s/.start"` lists nothing at the end. The pull request gives each command and those lines.
-- **When:** before handoff on the final head, and, for a `merged` delivery, again from a checkout of the merge commit. A merge deploys nothing (releases are tag-driven, [Deployment](docs/deployment.md#release-status)), so the merged revision is the delivered result. The fleet gets a change only through a release and the dotfiles pin that installs it; running the released CLI on a machine after that pin bump is the release's check, not `merged`'s.
+- **Pass:** each command exits 0, the lines of its output the change affects show the changed behaviour, and nothing in the real workspace changed: `find <workspace> -maxdepth 3 -newer "$s/.start" -not -path '*/_herakles/worktrees/*' -not -path '*/_herakles/cache/*'` lists nothing the run wrote (a path another process changed at the same time, such as a sync of `herakles.toml`, is named and set aside). The pull request gives each command and those lines.
+- **When:** before handoff on the final head, and, for a `merged` delivery, again from a checkout of the merge commit. A merge deploys nothing (releases are tag-driven, [Deployment](docs/deployment.md#release-status)), so the merged revision is the delivered result. Machines get a change through a release and the way they install it ([Deployment](docs/deployment.md)); running the released CLI on a machine after that is the release's check, not `merged`'s.
+- **After any merge**, in scope or not: `git fetch`, then check that the merge commit carries the pull request's own change: `git diff -U0 <merge-sha>^ <merge-sha>` and `git diff -U0 <merge-sha>^...<head-sha>`, each piped through `git patch-id --stable`, give the same id, and their `--name-status` lists match. For a change out of scope, that check is the whole after-merge check.
 
 ## Documentation and Decisions
 
