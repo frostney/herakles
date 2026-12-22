@@ -19,7 +19,25 @@ Use this gate before handoff, review, or PR creation. A change is not done until
   - `bunx tsc --noEmit`
   - `bun test`
   - `bun run quality`
-- Focused tests and CLI smoke checks (`bun run herakles -- <command>`) are useful during development, but they do not replace the local gate bundle before handoff.
+- Focused tests and CLI smoke checks (`bun run herakles -- <command>`) are useful during development, but they do not replace the local gate bundle or the [live verifier](#live-verifier) before handoff.
+
+## Live Verifier
+
+Herakles's user runs the CLI on their real Herakles Workspace: `herakles up --root <workspace>` on every machine's setup, and the other commands by hand. The live verifier runs the changed command on that workspace's Synced Configuration, inside a scratch Herakles Workspace, so nothing in the real one is touched.
+
+- **Scope:** a change is in scope when it changes any path under `src/`, `bin/` or `scripts/`, or `package.json`, `bun.lock` or `tsconfig.json`: what the CLI and its source install are built from. Any other change (documentation, skills, workflows, tests alone) has no live verifier: for it, `merged` ends at the merge `/deliver` confirms on `main`.
+- **Where:** a machine with the real workspace and a signed-in `gh`, from a checkout outside that workspace. Elsewhere (CI, a cloud agent) the pull request may be opened, but handoff and merge wait until the verifier has run on such a machine.
+- **Setup, one script per verification** (separate shell calls do not share the scratch path): `s=$(mktemp -d); trap 'rm -rf "$s"' EXIT; touch "$s/.start"`, then `bun run herakles -- init --root "$s"` and `cp <workspace>/_herakles/herakles.toml "$s/_herakles/"`. Every command carries `--root "$s"`: without it, Herakles finds the workspace from the current directory. Never pass the real workspace, and never edit its files.
+- **Run** the changed command from the checkout, as `bun run herakles -- <command> --root "$s"`:
+  - `up --dry-run`, which plans every hosted, unarchived project.
+  - Behaviour that needs checkouts (cloning, fetching, worktrees, results for cloned projects, external plugins): first narrow `$s/_herakles/herakles.toml` to one or two `[project.<id>]` tables of real repositories (and the plugin project a plugin change needs), run a real `up` to clone them, and a second `up` for a change to fetching.
+  - Every other command the change touches (`bun run herakles -- --help --root "$s"` lists them, with the enabled plugins' commands), with `--yes` where it asks for confirmation, since a script with closed input answers no. A bundled plugin's command needs the plugin enabled by a `[plugins.<name>]` table in the scratch configuration.
+  - Any command or plugin step that changes a hosted repository (creating, renaming, pushing, publishing) runs only in its plan form, with no `--apply` and no `--yes`: applying it is the person's decision, not the verifier's. `projects promote` and `projects rename` are the core ones.
+  - A change with no intended behaviour change (a refactor, a dependency or compiler setting): `up --dry-run`, `status` and `validate` in text form, run in the same script from the change and from a checkout of the base revision against the same `"$s"`; their output matches.
+
+  Then `bun run build` and the same command from `./dist/herakles`, the form a release ships.
+- **Pass:** each command exits with the code the changed behaviour gives (0 unless the change is to a failure path), the lines of its output the change affects show it, and nothing in the real workspace changed: `find <workspace> -newer "$s/.start" -not -path '*/node_modules/*' -not -path '*/_herakles/worktrees/*'` lists nothing the run wrote (a path another process changed at the same time, such as a sync of `herakles.toml` or another Herakles run's cache, is named and set aside). The handoff or delivery report gives each command and those lines; the public pull request quotes only lines that name no private repository or local path.
+- **When:** before handoff on the final head, and, for a `merged` delivery, again from a checkout of the merge commit. A merge deploys nothing (releases are tag-driven, [Deployment](docs/deployment.md#release-status)), so the merged revision is the delivered result; a machine runs the change once it builds from source or installs a release, which is outside `merged`.
 
 ## Documentation and Decisions
 

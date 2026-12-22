@@ -30,7 +30,7 @@ bunx tsc --noEmit
 bun run quality
 ```
 
-Smoke CLI changes with `bun run herakles -- <command>`.
+Smoke CLI changes with `bun run herakles -- <command>`; changes in its scope also pass the [live verifier](DEFINITION_OF_DONE.md#live-verifier).
 
 ## Code Organization
 

@@ -63,6 +63,8 @@ bun run build
 ./dist/herakles --help
 ```
 
+Changes in its scope also pass the Definition of Done's [live verifier](../DEFINITION_OF_DONE.md#live-verifier), which runs the changed command on the real Synced Configuration in a scratch Herakles Workspace.
+
 ## GitHub Actions
 
 CI is defined in `.github/workflows/ci.yml`. The workflow installs Bun 1.4.4, runs tests, runs Biome, type-checks, runs Fallow audit against an explicit base ref, and records a whole-repo Fallow health report.
