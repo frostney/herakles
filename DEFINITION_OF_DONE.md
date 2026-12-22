@@ -25,11 +25,17 @@ Use this gate before handoff, review, or PR creation. A change is not done until
 
 Herakles's user runs the CLI against their real workspace: `herakles up --root <workspace>` on every machine's setup, and the other commands by hand. The live verifier does the same with the change, on the real workspace's configuration, inside a scratch root so nothing in the real workspace is touched.
 
-- **Scope:** every change to what the CLI does (`src/`, `bin/`, `scripts/build.ts`, `package.json`). A change that touches none of them (documentation, skills, workflows, tests alone) is out of scope: confirm its text on `main` instead.
-- **Setup:** make a scratch root with `mktemp -d`, run `bun run herakles -- init --root <scratch>`, and copy the real workspace's `_herakles/herakles.toml` into `<scratch>/_herakles/`. Never pass the real workspace as `--root`, and never edit its files.
-- **Run:** the changed command from the checkout against that root, with `bun run herakles -- <command> --root <scratch>`: `up --dry-run` (its plan covers every tracked project), then a real `up` or `add --source github --repo <owner/name>` on a configuration narrowed to one or two real repositories when the change touches cloning, fetching or worktrees; `status`, `validate`, `doctor`, `projects`, `config` or `plugins` as the change touches them. Then `bun run build` and the same command from `./dist/herakles`, the form a release ships.
-- **Record:** the pull request gives each command and the lines of its output the change affects; it passes when they show the changed behaviour and nothing outside the scratch root changed.
-- **When:** before handoff on the final head, and, for a `merged` delivery, again on a checkout of the merge commit. A merge deploys nothing (releases are tag-driven, [Deployment](docs/deployment.md#release-status)), so the merged revision is the delivered result. The fleet gets a change only through a release and the dotfiles pin that installs it; running the released CLI on a machine after that pin bump is the release's check, not `merged`'s.
+- **Scope:** a change is in scope when it changes any path under `src/`, `bin/`, `scripts/build.ts` or `package.json`. Any other change (documentation, skills, workflows, tests alone) has no live verifier. After its merge, `git fetch` and check that the merge commit carries the pull request's own change: piped through `git patch-id --stable`, `git diff <merge-sha>^ <merge-sha>` and `git diff <base-sha>...<head-sha>` give the same id, and their `--name-status` lists match.
+- **Setup, one script per verification** (separate shell calls do not share the scratch path): `s=$(mktemp -d); trap 'rm -rf "$s"' EXIT`, then `bun run herakles -- init --root "$s"` and `cp <workspace>/_herakles/herakles.toml "$s/_herakles/"`. Never pass the real workspace as `--root`, and never edit its files.
+- **Run:** the changed command from the checkout, as `bun run herakles -- <command> --root "$s"`:
+  - `up --dry-run`, whose plan covers every tracked project;
+  - when the change touches cloning, fetching or worktrees, a real `up` (or `add --source github --repo <owner/name>`) on a copy of the configuration narrowed to one or two real repositories;
+  - `status`, `validate`, `doctor`, `projects list|show|refresh|set-state`, `config` or `plugins list` as the change touches them;
+  - the commands that change hosted repositories only in their planning form: `projects archive --dry-run`, and `projects promote` or `projects rename` without `--apply`. Applying them changes GitHub and is the person's decision, not the verifier's.
+
+  Then `bun run build` and the same command from `./dist/herakles`, the form a release ships.
+- **Pass:** each command exits 0, the lines of its output the change affects show the changed behaviour, and nothing in the real workspace changed: after `touch "$s/.start"` at the start, `find <workspace>/_herakles -newer "$s/.start"` lists nothing at the end. The pull request gives each command and those lines.
+- **When:** before handoff on the final head, and, for a `merged` delivery, again from a checkout of the merge commit. A merge deploys nothing (releases are tag-driven, [Deployment](docs/deployment.md#release-status)), so the merged revision is the delivered result. The fleet gets a change only through a release and the dotfiles pin that installs it; running the released CLI on a machine after that pin bump is the release's check, not `merged`'s.
 
 ## Documentation and Decisions
 
