@@ -63,7 +63,7 @@ bun run build
 ./dist/herakles --help
 ```
 
-Changes to shipped code also pass the Definition of Done's [live verifier](../DEFINITION_OF_DONE.md#live-verifier), which runs the changed command on the real workspace configuration in a scratch root.
+Changes in its scope also pass the Definition of Done's [live verifier](../DEFINITION_OF_DONE.md#live-verifier), which runs the changed command on the real Synced Configuration in a scratch Herakles Workspace.
 
 ## GitHub Actions
 
